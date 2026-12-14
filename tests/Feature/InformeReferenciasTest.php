@@ -91,6 +91,44 @@ class InformeReferenciasTest extends TestCase
         $this->assertSame(2, collect($respuesta->json('data.grupos_negacion'))->firstWhere('grupo', 'poblacion_objeto')['total']);
     }
 
+    public function test_poblacion_objeto_suma_aceptadas_y_pendientes_por_aceptar(): void
+    {
+        $staff = $this->staff();
+        $this->solicitud('completado');
+        $this->solicitud('en_espera');
+        $this->solicitud('pendiente_cama');
+        $this->solicitud('negado', atributos: ['grupo_negacion' => 'poblacion_objeto', 'motivo_negacion' => 'X']);
+        $this->solicitud('negado', atributos: ['grupo_negacion' => 'no_red', 'motivo_negacion' => 'Y']);
+        $this->solicitud('pendiente');
+        $this->solicitud('cancelado');
+
+        $this->actingAs($staff)->getJson('/api/informes?desde=2026-11-01&hasta=2026-11-30')
+            ->assertOk()
+            ->assertJsonPath('data.poblacion.objeto', 4)
+            ->assertJsonPath('data.poblacion.no_red', 1)
+            ->assertJsonPath('data.poblacion.sin_clasificar', 2);
+    }
+
+    public function test_indicadores_pgp_solo_cuentan_emssanar_y_nueva_eps_pgp(): void
+    {
+        $staff = $this->staff();
+        $this->solicitud('completado', atributos: ['eps' => 'NUEVA EPS PGP', 'numero_ingreso' => '123']);
+        $this->solicitud('en_espera', atributos: ['eps' => 'EMSSANAR PGP']);
+        $this->solicitud('negado', atributos: ['eps' => 'EMSSANAR PGP', 'grupo_negacion' => 'poblacion_objeto', 'motivo_negacion' => 'X']);
+        $this->solicitud('negado', atributos: ['eps' => 'NUEVA EPS EVENTO', 'grupo_negacion' => 'poblacion_objeto', 'motivo_negacion' => 'X']);
+        $this->solicitud('completado', atributos: ['eps' => 'SANITAS EPS', 'numero_ingreso' => '999']);
+
+        $this->actingAs($staff)->getJson('/api/informes?desde=2026-11-01&hasta=2026-11-30')
+            ->assertOk()
+            ->assertJsonPath('data.indicadores_pgp.0.numerador.valor', 1)
+            ->assertJsonPath('data.indicadores_pgp.0.denominador.valor', 3)
+            ->assertJsonPath('data.indicadores_pgp.1.numerador.valor', 2)
+            ->assertJsonPath('data.indicadores_pgp.1.denominador.valor', 3)
+            ->assertJsonPath('data.indicadores_pgp.2.numerador.valor', 1)
+            ->assertJsonPath('data.indicadores_pgp.2.denominador.valor', 2)
+            ->assertJsonPath('data.indicadores_pgp.2.pct', 50);
+    }
+
     public function test_mailbox_movement_has_its_own_endpoint_and_defaults_to_today(): void
     {
         InboxEstadistica::create(['fecha' => now()->toDateString(), 'recibidos' => 7, 'eliminados' => 2, 'contestados' => 1]);

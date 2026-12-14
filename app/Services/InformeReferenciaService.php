@@ -27,6 +27,9 @@ class InformeReferenciaService
         'cancelado' => 'Cancelada',
     ];
 
+    /** EPS con contrato PGP que miden los indicadores. */
+    private const EPS_PGP = ['EMSSANAR PGP', 'NUEVA EPS PGP'];
+
     private const GRUPOS_NEGACION = [
         'no_red' => 'Paciente no RED',
         'poblacion_objeto' => 'Población objeto',
@@ -85,20 +88,12 @@ class InformeReferenciaService
             'motivos_no_red' => $this->motivosCatalogo($negadasDecision->where('grupo_negacion', 'no_red'), [], 'motivo_negacion'),
             'por_eps' => $this->desglose($solicitudes, fn (SolicitudReferencia $s): string => $s->eps ?: 'Sin EPS'),
             'por_municipio' => $this->conteo($solicitudes, fn (SolicitudReferencia $s): string => $s->municipio_capita ?: 'Sin datos'),
-            // La clasificación objeto/no RED solo existe en las negadas: es
-            // la pregunta del modal de negación. Los aceptados nunca la tienen,
-            // así que no deben mezclarse en ninguna de las dos cifras.
-            'poblacion' => [
-                'objeto' => $negadas->where('grupo_negacion', 'poblacion_objeto')->count(),
-                'no_red' => $negadas->where('grupo_negacion', 'no_red')->count(),
-                'no_red_eps' => $this->conteo(
-                    $negadas->where('grupo_negacion', 'no_red'),
-                    fn (SolicitudReferencia $s): string => SolicitudReferencia::epsBase($s->eps) ?: 'Sin EPS'
-                ),
-                // Las que nunca pasaron por la pregunta de negación:
-                // aceptadas, pendientes, canceladas… (grupo_negacion vacío).
-                'sin_clasificar' => $solicitudes->whereNull('grupo_negacion')->count(),
-            ],
+            // La pregunta objeto/no RED solo se hace al negar. Por definición del
+            // área, las aceptadas (en espera o ingresadas) y las pendientes por
+            // aceptar cuentan como Población objeto; no RED son solo las negadas
+            // marcadas así. Nuevas, canceladas y negadas sin grupo quedan fuera.
+            'poblacion' => $this->poblacion($solicitudes, $negadas),
+            'indicadores_pgp' => $this->indicadoresPgp($solicitudes),
             'por_clinica' => $this->desglose($solicitudes, fn (SolicitudReferencia $s): string => $s->clinica?->nombre ?? ($s->institucion_remitente ?: 'Sin institución')),
             'por_especialidad' => $this->desglose($solicitudes, fn (SolicitudReferencia $s): string => $s->especialidad_requerida ?: 'Sin especialidad'),
             'por_origen' => $this->desglose($solicitudes, fn (SolicitudReferencia $s): string => $s->origen === 'correo' ? 'Correo' : 'Aplicativo'),
@@ -927,6 +922,52 @@ class InformeReferenciaService
         [$h, $m] = array_map('intval', explode(':', (string) $hora) + [0, 0]);
 
         return $h * 60 + $m;
+    }
+
+    /**
+     * @return array{objeto: int, no_red: int, no_red_eps: array<int, array{nombre: string, total: int, pct: float}>, sin_clasificar: int}
+     */
+    private function poblacion(Collection $solicitudes, Collection $negadas): array
+    {
+        $noRed = $negadas->where('grupo_negacion', 'no_red');
+        $objeto = $solicitudes->filter(fn (SolicitudReferencia $s): bool => in_array($s->estado, ['en_espera', 'completado', 'pendiente_cama'], true)
+            || ($s->estado === 'negado' && $s->grupo_negacion === 'poblacion_objeto'))->count();
+
+        return [
+            'objeto' => $objeto,
+            'no_red' => $noRed->count(),
+            'no_red_eps' => $this->conteo($noRed, fn (SolicitudReferencia $s): string => SolicitudReferencia::epsBase($s->eps) ?: 'Sin EPS'),
+            'sin_clasificar' => max(0, $solicitudes->count() - $objeto - $noRed->count()),
+        ];
+    }
+
+    /**
+     * Indicadores del contrato PGP: solo EMSSANAR PGP y NUEVA EPS PGP.
+     * «Atendidos» = los que tienen número de ingreso en Gomedisys.
+     *
+     * @return array<int, array{clave: string, titulo: string, numerador: array{etiqueta: string, valor: int}, denominador: array{etiqueta: string, valor: int}, pct: float}>
+     */
+    private function indicadoresPgp(Collection $solicitudes): array
+    {
+        $pgp = $solicitudes->filter(fn (SolicitudReferencia $s): bool => in_array(mb_strtoupper(trim((string) $s->eps)), self::EPS_PGP, true));
+        $comentados = $pgp->count();
+        $noAceptados = $pgp->where('estado', 'negado')->count();
+        $aceptados = $pgp->whereIn('estado', ['en_espera', 'completado'])->count();
+        $atendidos = $pgp->filter(fn (SolicitudReferencia $s): bool => filled($s->numero_ingreso))->count();
+
+        $indicador = fn (string $clave, string $titulo, string $etNum, int $num, string $etDen, int $den): array => [
+            'clave' => $clave,
+            'titulo' => $titulo,
+            'numerador' => ['etiqueta' => $etNum, 'valor' => $num],
+            'denominador' => ['etiqueta' => $etDen, 'valor' => $den],
+            'pct' => $this->porcentaje($num, $den),
+        ];
+
+        return [
+            $indicador('no_aceptados', 'No aceptados por la central', '# Pacientes no aceptados por la central de referencia (Contratado)', $noAceptados, '# Pacientes comentados a la central de referencia (Contratado)', $comentados),
+            $indicador('aceptados', 'Aceptados PGP', '# Pacientes aceptados que corresponden a los contratos PGP', $aceptados, '# Pacientes comentados que corresponden a lo contratado PGP', $comentados),
+            $indicador('atendidos', 'Pacientes atendidos', '# Pacientes atendidos (con número de ingreso)', $atendidos, '# Pacientes aceptados que corresponden a los contratos PGP', $aceptados),
+        ];
     }
 
     private function porcentaje(int $parte, int $total): float

@@ -568,7 +568,9 @@ class InboxController extends Controller
                     $mensaje->responderEnHilo($message);
                 }
             );
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            Log::warning('Bandeja: no se pudo enviar el correo de negación.', ['mensaje' => $mensaje->id, 'error' => $e->getMessage()]);
+
             return response()->json(['message' => 'No se pudo enviar el correo de negación. Intente de nuevo en unos minutos.'], 503);
         }
 

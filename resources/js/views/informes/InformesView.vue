@@ -55,8 +55,8 @@
               <strong>{{ datosSeg.resumen.total }}</strong>
             </div>
             <div class="inf-seg-pob">
-              <span><i class="inf-dot inf-dot-orange"></i>Población objeto <strong>{{ datosSeg.poblacion.objeto }}</strong> <em>{{ fmtPct(pctDe(datosSeg.poblacion.objeto, datosSeg.resumen.negadas)) }}</em></span>
-              <span><i class="inf-dot inf-dot-blue"></i>Población no RED <strong>{{ datosSeg.poblacion.no_red }}</strong> <em>{{ fmtPct(pctDe(datosSeg.poblacion.no_red, datosSeg.resumen.negadas)) }}</em></span>
+              <span><i class="inf-dot inf-dot-orange"></i>Población objeto <strong>{{ datosSeg.poblacion.objeto }}</strong> <em>{{ fmtPct(pctDe(datosSeg.poblacion.objeto, datosSeg.resumen.total)) }}</em></span>
+              <span><i class="inf-dot inf-dot-blue"></i>Población no RED <strong>{{ datosSeg.poblacion.no_red }}</strong> <em>{{ fmtPct(pctDe(datosSeg.poblacion.no_red, datosSeg.resumen.total)) }}</em></span>
             </div>
           </div>
           <div class="inf-seg-cards">
@@ -266,6 +266,34 @@
         </section>
       </div>
 
+      <!-- ── Indicadores PGP ── -->
+      <section class="inf-panel inf-t-blue">
+        <header class="inf-head-panel">
+          <span class="inf-panel-icon"><component :is="UsersIcon" class="w-3.5 h-3.5" /></span>
+          <h2>Indicadores</h2>
+          <small class="inf-seg-hint">Solo EMSSANAR PGP y NUEVA EPS PGP</small>
+        </header>
+        <div class="inf-ind-grid">
+          <div v-for="(ind, i) in informe.indicadores_pgp" :key="ind.clave" class="inf-ind">
+            <div class="inf-ind-title">Indicador {{ i + 1 }} · {{ ind.titulo }}</div>
+            <div class="inf-ind-row">
+              <div class="inf-ind-box">
+                <span>Numerador</span>
+                <p>{{ ind.numerador.etiqueta }}</p>
+                <strong>{{ ind.numerador.valor }}</strong>
+              </div>
+              <span class="inf-ind-div">÷</span>
+              <div class="inf-ind-box">
+                <span>Denominador</span>
+                <p>{{ ind.denominador.etiqueta }}</p>
+                <strong>{{ ind.denominador.valor }}</strong>
+              </div>
+            </div>
+            <div class="inf-ind-res">Resultado <strong>{{ fmtPct(ind.pct) }}</strong></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ── Especialidad que referencia ── -->
       <section class="inf-panel inf-t-indigo">
         <header class="inf-head-panel">
@@ -327,6 +355,7 @@ interface InformeCompleto extends InformeDatos {
   por_dia: { fecha: string; recibidas: number; aceptadas: number; completadas: number; negadas: number; canceladas: number; no_efectivos?: number }[];
   por_municipio: { nombre: string; total: number; aceptado: number; completadas: number; pct: number }[];
   poblacion: { objeto: number; no_red: number; no_red_eps: { nombre: string; total: number; pct: number }[]; sin_clasificar: number };
+  indicadores_pgp: { clave: string; titulo: string; numerador: { etiqueta: string; valor: number }; denominador: { etiqueta: string; valor: number }; pct: number }[];
   detalle_pendientes?: { total: number; por_servicio: { nombre: string; total: number; pct: number }[] };
   motivos_poblacion: { motivo: string; total: number; pct: number }[];
   motivos_no_red: { motivo: string; total: number; pct: number }[];
@@ -825,6 +854,20 @@ onMounted(() => { void cargarCorreos(); void cargar(); });
 
 /* ── Franja superior del color de cada panel ── */
 .inf-panel { --ac: #3b82f6; }
+.inf-ind-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.inf-ind { border: 1px solid #c7d7f2; border-radius: 12px; padding: 8px 10px; background: #f3f7ff; }
+.inf-ind-title { font-size: 11px; font-weight: 700; color: #1e40af; margin-bottom: 6px; }
+.inf-ind-row { display: flex; align-items: stretch; gap: 6px; }
+.inf-ind-box { flex: 1; min-width: 0; text-align: center; }
+.inf-ind-box > span { font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #3b5bdb; }
+.inf-ind-box p { margin: 2px 0; font-size: 10px; line-height: 1.25; color: #334155; min-height: 38px; }
+.inf-ind-box strong { font-size: 22px; color: #1e3a8a; }
+.inf-ind-div { align-self: center; font-size: 18px; color: #3b82f6; }
+.inf-ind-res { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #b6c8ea; text-align: center; font-size: 11px; color: #475569; }
+.inf-ind-res strong { margin-left: 4px; font-size: 15px; color: #1e40af; }
+.dark .inf-ind { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
+.dark .inf-ind-box p, .dark .inf-ind-res { color: #cbd5e1; }
+.dark .inf-ind-box strong, .dark .inf-ind-res strong, .dark .inf-ind-title { color: #93c5fd; }
 .inf-panel::before { content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px; border-radius: 18px 18px 0 0; background: linear-gradient(90deg, var(--ac), color-mix(in srgb, var(--ac) 22%, transparent)); }
 .inf-t-indigo { --ac: #6366f1; }
 .inf-t-teal { --ac: #14b8a6; }
