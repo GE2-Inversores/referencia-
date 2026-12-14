@@ -55,8 +55,8 @@
               <strong>{{ datosSeg.resumen.total }}</strong>
             </div>
             <div class="inf-seg-pob">
-              <span><i class="inf-dot inf-dot-orange"></i>Población objeto <strong>{{ datosSeg.poblacion.objeto }}</strong> <em>{{ fmtPct(pctDe(datosSeg.poblacion.objeto, datosSeg.resumen.total)) }}</em></span>
-              <span><i class="inf-dot inf-dot-blue"></i>Población no RED <strong>{{ datosSeg.poblacion.no_red }}</strong> <em>{{ fmtPct(pctDe(datosSeg.poblacion.no_red, datosSeg.resumen.total)) }}</em></span>
+              <span><i class="inf-dot inf-dot-orange"></i>Población objeto <strong>{{ datosSeg.poblacion.objeto }}</strong> <em>{{ fmtPct(pctDe(datosSeg.poblacion.objeto, datosSeg.resumen.negadas)) }}</em></span>
+              <span><i class="inf-dot inf-dot-blue"></i>Población no RED <strong>{{ datosSeg.poblacion.no_red }}</strong> <em>{{ fmtPct(pctDe(datosSeg.poblacion.no_red, datosSeg.resumen.negadas)) }}</em></span>
             </div>
           </div>
           <div class="inf-seg-cards">
@@ -326,7 +326,7 @@ interface InformeCompleto extends InformeDatos {
   grupos_negacion: (InformeDatos['grupos_negacion'][number] & { grupo: string })[];
   por_dia: { fecha: string; recibidas: number; aceptadas: number; completadas: number; negadas: number; canceladas: number; no_efectivos?: number }[];
   por_municipio: { nombre: string; total: number; aceptado: number; completadas: number; pct: number }[];
-  poblacion: { objeto: number; no_red: number };
+  poblacion: { objeto: number; no_red: number; no_red_eps: { nombre: string; total: number; pct: number }[]; sin_clasificar: number };
   detalle_pendientes?: { total: number; por_servicio: { nombre: string; total: number; pct: number }[] };
   motivos_poblacion: { motivo: string; total: number; pct: number }[];
   motivos_no_red: { motivo: string; total: number; pct: number }[];

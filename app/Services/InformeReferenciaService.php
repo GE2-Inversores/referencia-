@@ -85,9 +85,19 @@ class InformeReferenciaService
             'motivos_no_red' => $this->motivosCatalogo($negadasDecision->where('grupo_negacion', 'no_red'), [], 'motivo_negacion'),
             'por_eps' => $this->desglose($solicitudes, fn (SolicitudReferencia $s): string => $s->eps ?: 'Sin EPS'),
             'por_municipio' => $this->conteo($solicitudes, fn (SolicitudReferencia $s): string => $s->municipio_capita ?: 'Sin datos'),
+            // La clasificación objeto/no RED solo existe en las negadas: es
+            // la pregunta del modal de negación. Los aceptados nunca la tienen,
+            // así que no deben mezclarse en ninguna de las dos cifras.
             'poblacion' => [
-                'objeto' => $solicitudes->where('grupo_negacion', 'poblacion_objeto')->count(),
-                'no_red' => max(0, $solicitudes->count() - $solicitudes->where('grupo_negacion', 'poblacion_objeto')->count()),
+                'objeto' => $negadas->where('grupo_negacion', 'poblacion_objeto')->count(),
+                'no_red' => $negadas->where('grupo_negacion', 'no_red')->count(),
+                'no_red_eps' => $this->conteo(
+                    $negadas->where('grupo_negacion', 'no_red'),
+                    fn (SolicitudReferencia $s): string => SolicitudReferencia::epsBase($s->eps) ?: 'Sin EPS'
+                ),
+                // Las que nunca pasaron por la pregunta de negación:
+                // aceptadas, pendientes, canceladas… (grupo_negacion vacío).
+                'sin_clasificar' => $solicitudes->whereNull('grupo_negacion')->count(),
             ],
             'por_clinica' => $this->desglose($solicitudes, fn (SolicitudReferencia $s): string => $s->clinica?->nombre ?? ($s->institucion_remitente ?: 'Sin institución')),
             'por_especialidad' => $this->desglose($solicitudes, fn (SolicitudReferencia $s): string => $s->especialidad_requerida ?: 'Sin especialidad'),
