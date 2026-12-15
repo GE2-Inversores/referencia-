@@ -39,6 +39,19 @@ class RoleSeeder extends Seeder
                     'solicitudes.view',
                     'clinicas.view',
                     'historico.view',
+                    'referencia.manage',
+                ],
+            ],
+            'solo-lectura' => [
+                'display_name' => 'Solo lectura',
+                'description' => 'Consulta todas las pantallas operativas sin poder modificar, responder ni exportar',
+                'permissions' => [
+                    'solicitudes.view',
+                    'historico.view',
+                    'solicitudes.analytics',
+                    'dashboard.view',
+                    'inbox.view',
+                    'clinicas.view',
                 ],
             ],
         ];

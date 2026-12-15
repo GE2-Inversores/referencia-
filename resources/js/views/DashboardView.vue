@@ -5,7 +5,7 @@
     <div v-if="errorCarga" class="dash-error-banner shrink-0">
       <component :is="AlertTriangleIcon" class="w-4 h-4" />
       <span>No se pudieron cargar las estadísticas. Verifica tu conexión.</span>
-      <button @click="cargarStats">Reintentar</button>
+      <button @click="cargarStats()">Reintentar</button>
     </div>
 
     <!-- ── Stat cards ── -->
@@ -206,7 +206,7 @@
           </div>
           <!-- Plot: barras apiladas + línea de promedio (SVG propio) -->
           <div class="sla-plot">
-            <div v-for="tick in slaTicks" :key="tick" class="sla-gridline" :style="{ bottom: tick.pct + '%' }">
+            <div v-for="tick in slaTicks" :key="tick.v" class="sla-gridline" :style="{ bottom: tick.pct + '%' }">
               <span class="sla-gridlabel">{{ tick.v }}</span>
             </div>
             <div class="sla-bars">
@@ -343,7 +343,7 @@
                 <button class="tbl-action" title="Ver solicitud" @click="verSolicitud(s.id)">
                   <component :is="EyeIcon" class="w-3.5 h-3.5" />
                 </button>
-                <button class="tbl-action" title="Descargar PDF" :disabled="pdfCargando === s.id" @click="descargarPdf(s.id)">
+                <button v-if="puedeGestionar" class="tbl-action" title="Descargar PDF" :disabled="pdfCargando === s.id" @click="descargarPdf(s.id)">
                   <component :is="FileDownIcon" class="w-3.5 h-3.5" />
                 </button>
                 <button class="tbl-action" title="Abrir en solicitudes" @click="verSolicitud(s.id)">
@@ -475,6 +475,7 @@ import PeriodoSeg from '@/components/ui/PeriodoSeg.vue';
 const router = useRouter();
 const layout = useLayoutStore();
 const auth = useAuthStore();
+const puedeGestionar = computed(() => auth.hasPermission('referencia.manage'));
 const isDark = computed(() => layout.isDarkMode);
 
 const nombreSaludo = computed(() => auth.user?.first_name || auth.user?.full_name?.split(' ')[0] || 'usuario');

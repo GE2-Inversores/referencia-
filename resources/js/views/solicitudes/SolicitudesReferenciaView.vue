@@ -52,11 +52,11 @@
             <component :is="RefreshIcon" class="w-3.5 h-3.5" :class="{ 'animate-spin': cargando }" />
             Actualizar
           </button>
-          <button type="button" :disabled="!solicitudesFiltradas.length || exportando" @click="exportarExcel">
+          <button v-if="puedeGestionar" type="button" :disabled="!solicitudesFiltradas.length || exportando" @click="exportarExcel">
             <component :is="DownloadIcon" class="w-3.5 h-3.5" :class="{ 'animate-pulse': exportando }" />
             {{ exportando ? 'Exportando…' : 'Exportar Excel' }}
           </button>
-          <button type="button" :disabled="!solicitudesEnEspera.length || verificandoTodosIngresos" @click="verificarTodosIngresos">
+          <button v-if="puedeGestionar" type="button" :disabled="!solicitudesEnEspera.length || verificandoTodosIngresos" @click="verificarTodosIngresos">
             <component :is="SearchIcon" class="w-3.5 h-3.5" :class="{ 'animate-spin': verificandoTodosIngresos }" />
             {{ verificandoTodosIngresos ? 'Verificando…' : 'Verificar ingresos' }}
           </button>
@@ -197,7 +197,7 @@
                     </p>
                     <span class="sol-reference-label sol-reference-diagnosis-label">
                       Servicio que refiere
-                      <button type="button" class="sol-servicio-edit" title="Corregir servicio" aria-label="Corregir servicio que refiere" @click="abrirEditarServicio(s)">
+                      <button v-if="puedeGestionar" type="button" class="sol-servicio-edit" title="Corregir servicio" aria-label="Corregir servicio que refiere" @click="abrirEditarServicio(s)">
                         <component :is="PencilIcon" class="w-3 h-3" />
                       </button>
                     </span>
@@ -249,7 +249,7 @@
                       </el-button>
                       <span v-if="evolucionesSinVer(s) > 0" class="sol-evo-count">{{ evolucionesSinVer(s) }}</span>
                     </span>
-                    <el-dropdown v-if="s.estado !== 'completado'" trigger="click" placement="bottom-end" :popper-options="{ modifiers: [{ name: 'offset', options: { offset: [8, 8] } }] }" popper-class="sol-acciones-menu" @command="(cmd: string) => manejarAccionFila(cmd, s)">
+                    <el-dropdown v-if="puedeGestionar && s.estado !== 'completado'" trigger="click" placement="bottom-end" :popper-options="{ modifiers: [{ name: 'offset', options: { offset: [8, 8] } }] }" popper-class="sol-acciones-menu" @command="(cmd: string) => manejarAccionFila(cmd, s)">
                       <el-button circle size="small" title="Más acciones" aria-label="Más acciones de la solicitud" :loading="enviandoGomedisysId === s.id || consultandoIngresoId === s.id">
                         <component :is="MoreIcon" class="w-3.5 h-3.5" />
                       </el-button>
@@ -407,7 +407,7 @@
             <span v-if="solicitudSeleccionada.urgencia_vital" class="sol-urgencia-detail-badge">
               URGENCIA VITAL
             </span>
-            <button class="detalle-head-pdf" @click="exportarPdf">
+            <button v-if="puedeGestionar" class="detalle-head-pdf" @click="exportarPdf">
               <component :is="FileDownIcon" class="w-3.5 h-3.5" />
               <span>Descargar PDF</span>
             </button>
@@ -488,7 +488,7 @@
                   <span class="detalle-card-icon detalle-card-icon-slate"><component :is="ClockIcon" class="w-3.5 h-3.5" /></span>
                   <p class="detalle-card-title detalle-card-title-slate">Seguimiento</p>
                   <button
-                    v-if="solicitudSeleccionada.estado === 'pendiente_cama' || solicitudSeleccionada.estado === 'en_espera'"
+                    v-if="puedeGestionar && (solicitudSeleccionada.estado === 'pendiente_cama' || solicitudSeleccionada.estado === 'en_espera')"
                     type="button"
                     class="nota-add-btn"
                     @click="abrirNota(solicitudSeleccionada)"
@@ -635,7 +635,7 @@
                     <p>{{ r.mensaje }}</p>
                   </div>
 
-                  <div v-if="evolucion.responder" class="evoluciones-responder">
+                  <div v-if="evolucion.responder && puedeGestionar" class="evoluciones-responder">
                     <textarea
                       v-model="respuestaDraft[evolucion.id]"
                       rows="2"
@@ -1603,6 +1603,7 @@ const authStore = useAuthStore();
 // Los paneles de métricas de la cola (salud de la cola, especialidades) solo
 // los ven los roles con el permiso solicitudes.analytics — p. ej. la jefe.
 const puedeVerAnalitica = computed(() => authStore.hasPermission('solicitudes.analytics'));
+const puedeGestionar = computed(() => authStore.hasPermission('referencia.manage'));
 const route = useRoute();
 const router = useRouter();
 
@@ -1654,7 +1655,6 @@ interface Solicitud {
   tiempo_llegada_horas?: number | null;
   tiempo_llegada_inicia_en?: string | null;
   lugar_llegada?: string;
-  inbox_mensaje_id?: number | null;
   inbox_mensaje_id?: number | null;
   sede?: string;
   motivo_negacion?: string;
@@ -1764,10 +1764,24 @@ const modalFichaGomedisys = ref(false);
 const campoCopiado = ref<string | null>(null);
 const adjuntoActivo = ref<{ id: number; nombre_original: string; mime_type: string; tamano: number } | null>(null);
 
-const formAceptar = ref<{ [k: string]: string | boolean | string[] }>({ fecha_respuesta: '', hora_respuesta: '', nombre_quien_responde: '', sin_disponibilidad: false, sede: '', eps: '', codigo_aceptacion: '', hora_llegada: '', tiempo_llegada_horas: '', lugar_llegada: '', observaciones_respuesta: '', correos_extra: [] });
-const formNegar = ref<{ [k: string]: string | string[] }>({ fecha_respuesta: '', hora_respuesta: '', grupo_negacion: '', motivo_negacion: '', eps: '', nombre_quien_responde: '', observaciones_respuesta: '', correos_extra: [] });
+interface FormAceptar {
+  fecha_respuesta: string; hora_respuesta: string; nombre_quien_responde: string; sin_disponibilidad: boolean;
+  sede: string; eps: string; codigo_aceptacion: string; hora_llegada: string; tiempo_llegada_horas: string;
+  lugar_llegada: string; observaciones_respuesta: string; correos_extra: string[];
+}
+interface FormNegar {
+  fecha_respuesta: string; hora_respuesta: string; grupo_negacion: string; motivo_negacion: string; eps: string;
+  nombre_quien_responde: string; observaciones_respuesta: string; correos_extra: string[];
+}
+interface FormCambiar {
+  fecha_respuesta: string; hora_respuesta: string; nombre_quien_responde: string; estado: string; motivo: string;
+  sede: string; codigo_aceptacion: string; hora_llegada: string; lugar_llegada: string; numero_ingreso: string;
+  eps: string; correos_extra: string[]; grupo_negacion: string; motivo_negacion: string;
+}
+const formAceptar = ref<FormAceptar>({ fecha_respuesta: '', hora_respuesta: '', nombre_quien_responde: '', sin_disponibilidad: false, sede: '', eps: '', codigo_aceptacion: '', hora_llegada: '', tiempo_llegada_horas: '', lugar_llegada: '', observaciones_respuesta: '', correos_extra: [] });
+const formNegar = ref<FormNegar>({ fecha_respuesta: '', hora_respuesta: '', grupo_negacion: '', motivo_negacion: '', eps: '', nombre_quien_responde: '', observaciones_respuesta: '', correos_extra: [] });
 const modalCambiar = ref(false);
-const formCambiar = ref<{ [k: string]: string | string[] }>({ fecha_respuesta: '', hora_respuesta: '', nombre_quien_responde: '', estado: '', motivo: '', sede: '', codigo_aceptacion: '', hora_llegada: '', lugar_llegada: '', numero_ingreso: '', eps: '', correos_extra: [], grupo_negacion: '', motivo_negacion: '' });
+const formCambiar = ref<FormCambiar>({ fecha_respuesta: '', hora_respuesta: '', nombre_quien_responde: '', estado: '', motivo: '', sede: '', codigo_aceptacion: '', hora_llegada: '', lugar_llegada: '', numero_ingreso: '', eps: '', correos_extra: [], grupo_negacion: '', motivo_negacion: '' });
 
 // Destinos posibles del cambio manual — "Nueva solicitud" queda excluida:
 // las nuevas solo avanzan por el flujo normal (aceptar/negar). Tampoco se
@@ -2525,7 +2539,7 @@ async function verEvoluciones(listada: Solicitud): Promise<void> {
 
   if (evolucionesSinVer(listada) > 0) {
     listada.evoluciones_sin_ver = 0;
-    http.post(`/api/solicitudes-referencia/${listada.id}/evoluciones/vistas`).catch(() => { /* Se volverá a marcar al abrir de nuevo. */ });
+    if (puedeGestionar.value) http.post(`/api/solicitudes-referencia/${listada.id}/evoluciones/vistas`).catch(() => { /* Se volverá a marcar al abrir de nuevo. */ });
   }
 }
 

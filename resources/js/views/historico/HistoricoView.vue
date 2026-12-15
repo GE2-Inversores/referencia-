@@ -57,7 +57,7 @@
             <component :is="RefreshIcon" class="w-3.5 h-3.5" :class="{ 'animate-spin': cargando }" />
           </button>
         </el-tooltip>
-        <el-tooltip content="Exportar Excel" placement="top">
+        <el-tooltip v-if="puedeGestionar" content="Exportar Excel" placement="top">
           <button class="sol-icon-btn" :disabled="totalFiltrado === 0 || exportando" @click="exportarExcel">
             <component :is="DownloadIcon" class="w-3.5 h-3.5" />
           </button>
@@ -137,7 +137,7 @@
 
       <!-- Lista en tarjetas -->
       <div v-else class="flex flex-col h-full overflow-hidden">
-        <div class="hist-selectbar shrink-0">
+        <div v-if="puedeGestionar" class="hist-selectbar shrink-0">
           <label class="hist-selectbar-label" title="Seleccionar todas las de esta página para exportar">
             <el-checkbox :model-value="paginaSeleccionada" @change="toggleSeleccionPagina" />
             Seleccionar página para exportar
@@ -207,7 +207,7 @@
                 <el-button circle size="small" title="Ver detalle" aria-label="Ver detalle de la solicitud" @click="verDetalle(s)">
                   <component :is="EyeIcon" class="w-3.5 h-3.5" />
                 </el-button>
-                <el-button circle size="small" title="Descargar PDF" aria-label="Descargar PDF" @click="exportarPdfFila(s)">
+                <el-button v-if="puedeGestionar" circle size="small" title="Descargar PDF" aria-label="Descargar PDF" @click="exportarPdfFila(s)">
                   <component :is="FileDownIcon" class="w-3.5 h-3.5" />
                 </el-button>
                 <el-dropdown trigger="click" placement="bottom-end">
@@ -222,10 +222,10 @@
                       <el-dropdown-item @click="verHistoria(s)">
                         <component :is="FileTextIcon" class="w-3.5 h-3.5 mr-1.5" /> Historia clínica
                       </el-dropdown-item>
-                      <el-dropdown-item @click="exportarPdfFila(s)">
+                      <el-dropdown-item v-if="puedeGestionar" @click="exportarPdfFila(s)">
                         <component :is="FileDownIcon" class="w-3.5 h-3.5 mr-1.5" /> Descargar PDF
                       </el-dropdown-item>
-                      <el-dropdown-item @click="abrirCambiar(s)">
+                      <el-dropdown-item v-if="puedeGestionar" @click="abrirCambiar(s)">
                         <component :is="RotateCcwIcon" class="w-3.5 h-3.5 mr-1.5" /> Cambiar estado
                       </el-dropdown-item>
                     </el-dropdown-menu>
@@ -247,7 +247,7 @@
             </button>
             <template v-for="(p, idx) in paginasVisibles" :key="idx">
               <span v-if="p === '…'" class="sol-pagination-dots">…</span>
-              <button v-else class="sol-pagination-num" :class="{ 'sol-pagination-num-active': p === paginaActual }" @click="paginaActual = p">
+              <button v-else class="sol-pagination-num" :class="{ 'sol-pagination-num-active': p === paginaActual }" @click="paginaActual = Number(p)">
                 {{ p }}
               </button>
             </template>
@@ -286,7 +286,7 @@
             <span class="detalle-head-badge" :class="'estado-' + solicitudSeleccionada.estado">
               {{ estadoLabel(solicitudSeleccionada.estado) }}
             </span>
-            <button class="detalle-head-pdf" @click="exportarPdf">
+            <button v-if="puedeGestionar" class="detalle-head-pdf" @click="exportarPdf">
               <component :is="FileDownIcon" class="w-3.5 h-3.5" />
               <span>Descargar PDF</span>
             </button>
@@ -1389,6 +1389,7 @@ function cerrarDetalle() {
 /* ── Cambio manual de estado (también desde el histórico — permite
    revertir una completada/negada a la cola activa) ── */
 const authStore = useAuthStore();
+const puedeGestionar = computed(() => authStore.hasPermission('referencia.manage'));
 const procesando = ref(false);
 const modalCambiar = ref(false);
 const MOTIVOS_NEGACION_POBLACION = [

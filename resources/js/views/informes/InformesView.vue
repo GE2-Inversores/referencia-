@@ -102,7 +102,7 @@
             <button type="button" class="inf-btn inf-btn-icon" :disabled="cargando" title="Actualizar" @click="cargar">
               <component :is="RefreshIcon" class="w-4 h-4" :class="{ 'animate-spin': cargando }" />
             </button>
-            <button type="button" class="inf-btn inf-btn-icon" :disabled="descargandoBase" title="Descargar base de negados y aceptados del historial (Excel con dos pestañas)" @click="descargarBase">
+            <button v-if="puedeGestionar" type="button" class="inf-btn inf-btn-icon" :disabled="descargandoBase" title="Descargar base de negados y aceptados del historial (Excel con dos pestañas)" @click="descargarBase">
               <component :is="SheetIcon" class="w-4 h-4" />
             </button>
           </header>
@@ -350,6 +350,7 @@ import DateRangeFilter from '@/components/ui/DateRangeFilter.vue';
 import StatCard from '@/components/ui/StatCard.vue';
 import http from '@/plugins/axios';
 import notify from '@/plugins/toast';
+import { useAuthStore } from '@/stores/auth';
 import { useLayoutStore } from '@/stores/layout';
 import { formatearMinutos, type InformeDatos } from '@/lib/exportarInformePdf';
 
@@ -455,6 +456,7 @@ const error = ref('');
 
 const parametros = (r: [string, string] | null = rango.value) => (r ? { desde: r[0], hasta: r[1] } : {});
 
+const puedeGestionar = computed(() => useAuthStore().hasPermission('referencia.manage'));
 const descargandoBase = ref(false);
 
 // Todas las negadas y aceptadas del historial en un solo Excel, una pestaña cada una (no depende del filtro).
@@ -535,7 +537,10 @@ function nombreCorto(nombre: string): string {
   return nombre;
 }
 
-const desgloses = computed(() => informe.value
+interface FilaDesglose { nombre: string; total: number; pct: number; barra?: string }
+interface ColumnaDesglose { titulo: string; tema: string; icono: Component; iconoClase: string; barClass: string; pillClass: string; filas: FilaDesglose[] }
+
+const desgloses = computed<ColumnaDesglose[]>(() => informe.value
   ? [
       {
         titulo: 'Comentados por asegurador',

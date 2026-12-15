@@ -91,6 +91,22 @@ class InformeReferenciasTest extends TestCase
         $this->assertSame(2, collect($respuesta->json('data.grupos_negacion'))->firstWhere('grupo', 'poblacion_objeto')['total']);
     }
 
+    public function test_los_lugares_de_la_zona_ari_se_agrupan_en_su_servicio(): void
+    {
+        $staff = $this->staff();
+        $this->solicitud('en_espera', atributos: ['lugar_llegada' => 'UCIN ZONA ARI']);
+        $this->solicitud('en_espera', atributos: ['lugar_llegada' => 'HOSPITALIZACION ZONA ARI']);
+        $this->solicitud('en_espera', atributos: ['lugar_llegada' => 'HOSPITALIZACION 2DO']);
+
+        $porServicio = collect(
+            $this->actingAs($staff)->getJson('/api/informes?desde=2026-11-01&hasta=2026-11-30')
+                ->assertOk()->json('data.detalle_aceptadas.por_servicio')
+        )->pluck('total', 'nombre');
+
+        $this->assertSame(1, $porServicio['UCIN']);
+        $this->assertSame(2, $porServicio['HOSPITALIZACION']);
+    }
+
     public function test_poblacion_objeto_suma_aceptadas_y_pendientes_por_aceptar(): void
     {
         $staff = $this->staff();

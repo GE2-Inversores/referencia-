@@ -86,25 +86,25 @@ Route::prefix('api')->name('api.')->group(function (): void {
 
         Route::get('informes', [InformeController::class, 'index'])->name('informes.index')->middleware('permission:dashboard.view');
         Route::get('informes/correos', [InformeController::class, 'correos'])->name('informes.correos')->middleware('permission:dashboard.view');
-        Route::get('informes/exportar', [InformeController::class, 'exportar'])->name('informes.exportar')->middleware('permission:dashboard.view');
-        Route::get('informes/exportar-base', [InformeController::class, 'exportarBase'])->name('informes.exportar-base')->middleware('permission:dashboard.view');
+        Route::get('informes/exportar', [InformeController::class, 'exportar'])->name('informes.exportar')->middleware('permission:dashboard.view')->middleware('permission:referencia.manage');
+        Route::get('informes/exportar-base', [InformeController::class, 'exportarBase'])->name('informes.exportar-base')->middleware('permission:dashboard.view')->middleware('permission:referencia.manage');
 
         Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index')->middleware('permission:inbox.view');
         Route::get('inbox/no-leidos', [InboxController::class, 'noLeidos'])->name('inbox.no-leidos')->middleware('permission:inbox.view');
-        Route::post('inbox/sincronizar', [InboxController::class, 'sincronizar'])->name('inbox.sincronizar')->middleware('permission:inbox.view');
+        Route::post('inbox/sincronizar', [InboxController::class, 'sincronizar'])->name('inbox.sincronizar')->middleware('permission:inbox.view')->middleware('permission:referencia.manage');
         Route::get('inbox/verificar-documento', [InboxController::class, 'verificarDocumento'])->name('inbox.verificar-documento')->middleware('permission:inbox.view|solicitudes.view');
         Route::get('inbox/{mensaje}', [InboxController::class, 'show'])->name('inbox.show')->whereNumber('mensaje')->middleware('permission:inbox.view');
         Route::get('inbox/{mensaje}/hilo', [InboxController::class, 'hilo'])->name('inbox.hilo')->whereNumber('mensaje')->middleware('permission:inbox.view');
-        Route::put('inbox/{mensaje}/etiquetas', [InboxController::class, 'etiquetasUpdate'])->name('inbox.etiquetas')->whereNumber('mensaje')->middleware('permission:inbox.view');
-        Route::post('inbox/{mensaje}/responder', [InboxController::class, 'responder'])->name('inbox.responder')->whereNumber('mensaje')->middleware('permission:inbox.view');
+        Route::put('inbox/{mensaje}/etiquetas', [InboxController::class, 'etiquetasUpdate'])->name('inbox.etiquetas')->whereNumber('mensaje')->middleware('permission:inbox.view')->middleware('permission:referencia.manage');
+        Route::post('inbox/{mensaje}/responder', [InboxController::class, 'responder'])->name('inbox.responder')->whereNumber('mensaje')->middleware('permission:inbox.view')->middleware('permission:referencia.manage');
         Route::get('inbox/{mensaje}/adjunto/{indice}', [InboxController::class, 'adjunto'])->name('inbox.adjunto')->whereNumber(['mensaje', 'indice'])->middleware('permission:inbox.view');
-        Route::post('inbox/{mensaje}/solicitud', [InboxController::class, 'crearSolicitud'])->name('inbox.solicitud')->whereNumber('mensaje')->middleware('permission:inbox.view|solicitudes.view');
-        Route::post('inbox/{mensaje}/carpeta', [InboxController::class, 'moverCarpeta'])->name('inbox.carpeta')->whereNumber('mensaje')->middleware('permission:inbox.view|solicitudes.view');
-        Route::post('inbox/{mensaje}/negar', [InboxController::class, 'negar'])->name('inbox.negar')->whereNumber('mensaje')->middleware('permission:inbox.view|solicitudes.view');
-        Route::post('inbox/{mensaje}/reenviar', [InboxController::class, 'reenviar'])->name('inbox.reenviar')->whereNumber('mensaje')->middleware('permission:inbox.view');
+        Route::post('inbox/{mensaje}/solicitud', [InboxController::class, 'crearSolicitud'])->name('inbox.solicitud')->whereNumber('mensaje')->middleware('permission:inbox.view|solicitudes.view')->middleware('permission:referencia.manage');
+        Route::post('inbox/{mensaje}/carpeta', [InboxController::class, 'moverCarpeta'])->name('inbox.carpeta')->whereNumber('mensaje')->middleware('permission:inbox.view|solicitudes.view')->middleware('permission:referencia.manage');
+        Route::post('inbox/{mensaje}/negar', [InboxController::class, 'negar'])->name('inbox.negar')->whereNumber('mensaje')->middleware('permission:inbox.view|solicitudes.view')->middleware('permission:referencia.manage');
+        Route::post('inbox/{mensaje}/reenviar', [InboxController::class, 'reenviar'])->name('inbox.reenviar')->whereNumber('mensaje')->middleware('permission:inbox.view')->middleware('permission:referencia.manage');
         Route::get('inbox/correos-clinicas', [InboxController::class, 'correosClinicas'])->name('inbox.correos-clinicas')->middleware('permission:inbox.view');
         Route::get('inbox/etiquetas-buzon', [InboxController::class, 'etiquetasBuzon'])->name('inbox.etiquetas-buzon')->middleware('permission:inbox.view');
-        Route::post('inbox/{mensaje}/papelera', [InboxController::class, 'papelera'])->name('inbox.papelera')->whereNumber('mensaje')->middleware('permission:inbox.view');
+        Route::post('inbox/{mensaje}/papelera', [InboxController::class, 'papelera'])->name('inbox.papelera')->whereNumber('mensaje')->middleware('permission:inbox.view')->middleware('permission:referencia.manage');
 
         Route::get('user', CurrentUserController::class)->name('user');
         Route::put('user/profile', [CurrentUserController::class, 'updateProfile'])->name('user.profile.update');
@@ -150,33 +150,33 @@ Route::prefix('api')->name('api.')->group(function (): void {
         Route::get('api-credentials/{id}/stats', [ApiCredentialController::class, 'stats'])->name('api-credentials.stats')->middleware('permission:api-keys.view');
 
         Route::get('clinicas', [ClinicaController::class, 'index'])->name('clinicas.index')->middleware('permission:clinicas.view');
-        Route::post('clinicas', [ClinicaController::class, 'store'])->name('clinicas.store')->middleware('permission:clinicas.view');
-        Route::put('clinicas/{clinica}', [ClinicaController::class, 'update'])->name('clinicas.update')->middleware('permission:clinicas.view');
-        Route::post('clinicas/carga-masiva', [ClinicaController::class, 'cargaMasiva'])->name('clinicas.carga-masiva')->middleware('permission:clinicas.view');
-        Route::post('clinicas/{clinica}/aprobar', [ClinicaController::class, 'aprobar'])->name('clinicas.aprobar')->middleware('permission:clinicas.view');
-        Route::post('clinicas/{clinica}/rechazar', [ClinicaController::class, 'rechazar'])->name('clinicas.rechazar')->middleware('permission:clinicas.view');
-        Route::post('clinicas/{clinica}/reactivar', [ClinicaController::class, 'reactivar'])->name('clinicas.reactivar')->middleware('permission:clinicas.view');
+        Route::post('clinicas', [ClinicaController::class, 'store'])->name('clinicas.store')->middleware('permission:clinicas.view')->middleware('permission:referencia.manage');
+        Route::put('clinicas/{clinica}', [ClinicaController::class, 'update'])->name('clinicas.update')->middleware('permission:clinicas.view')->middleware('permission:referencia.manage');
+        Route::post('clinicas/carga-masiva', [ClinicaController::class, 'cargaMasiva'])->name('clinicas.carga-masiva')->middleware('permission:clinicas.view')->middleware('permission:referencia.manage');
+        Route::post('clinicas/{clinica}/aprobar', [ClinicaController::class, 'aprobar'])->name('clinicas.aprobar')->middleware('permission:clinicas.view')->middleware('permission:referencia.manage');
+        Route::post('clinicas/{clinica}/rechazar', [ClinicaController::class, 'rechazar'])->name('clinicas.rechazar')->middleware('permission:clinicas.view')->middleware('permission:referencia.manage');
+        Route::post('clinicas/{clinica}/reactivar', [ClinicaController::class, 'reactivar'])->name('clinicas.reactivar')->middleware('permission:clinicas.view')->middleware('permission:referencia.manage');
 
         Route::get('solicitudes-referencia', [SolicitudReferenciaController::class, 'index'])->name('solicitudes-referencia.index')->middleware('permission:solicitudes.view');
-        Route::post('solicitudes-referencia/exportar', [SolicitudReferenciaController::class, 'exportar'])->name('solicitudes-referencia.exportar')->middleware('permission:solicitudes.view|historico.view');
+        Route::post('solicitudes-referencia/exportar', [SolicitudReferenciaController::class, 'exportar'])->name('solicitudes-referencia.exportar')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
         Route::get('solicitudes-referencia/historico', [SolicitudReferenciaController::class, 'historico'])->name('solicitudes-referencia.historico')->middleware('permission:historico.view');
         Route::get('solicitudes-referencia/historico/ids', [SolicitudReferenciaController::class, 'historicoIds'])->name('solicitudes-referencia.historico.ids')->middleware('permission:historico.view');
         // El detalle también lo abre el dashboard (modal) y el historial.
         Route::get('solicitudes-referencia/en-espera-tiempo', [SolicitudReferenciaController::class, 'enEsperaTiempo'])->name('solicitudes-referencia.en-espera-tiempo')->middleware('permission:solicitudes.view|historico.view|dashboard.view');
         Route::get('solicitudes-referencia/{solicitud}', [SolicitudReferenciaController::class, 'show'])->name('solicitudes-referencia.show')->middleware('permission:solicitudes.view|historico.view|dashboard.view');
-        Route::post('solicitudes-referencia/{solicitud}/aceptar', [SolicitudReferenciaController::class, 'aceptar'])->name('solicitudes-referencia.aceptar')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/negar', [SolicitudReferenciaController::class, 'negar'])->name('solicitudes-referencia.negar')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/pendiente', [SolicitudReferenciaController::class, 'pendiente'])->name('solicitudes-referencia.pendiente')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/cambiar-estado', [SolicitudReferenciaController::class, 'cambiarEstado'])->name('solicitudes-referencia.cambiar-estado')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/notas', [SolicitudReferenciaController::class, 'agregarNota'])->name('solicitudes-referencia.notas')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/servicio', [SolicitudReferenciaController::class, 'actualizarServicio'])->name('solicitudes-referencia.servicio')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/eliminar', [SolicitudReferenciaController::class, 'eliminar'])->name('solicitudes-referencia.eliminar')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/completado', [SolicitudReferenciaController::class, 'completado'])->name('solicitudes-referencia.completado')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/evoluciones/{evolucion}/responder', [SolicitudReferenciaController::class, 'responderEvolucion'])->name('solicitudes-referencia.evoluciones.responder')->whereNumber(['solicitud', 'evolucion'])->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/evoluciones/vistas', [SolicitudReferenciaController::class, 'marcarEvolucionesVistas'])->name('solicitudes-referencia.evoluciones.vistas')->whereNumber('solicitud')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/solicitar-evolucion', [SolicitudReferenciaController::class, 'solicitarEvolucion'])->name('solicitudes-referencia.solicitar-evolucion')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/no-ingreso', [SolicitudReferenciaController::class, 'noIngreso'])->name('solicitudes-referencia.no-ingreso')->middleware('permission:solicitudes.view|historico.view');
-        Route::post('solicitudes-referencia/{solicitud}/consultar-ingreso', [SolicitudReferenciaController::class, 'consultarIngreso'])->name('solicitudes-referencia.consultar-ingreso')->middleware('permission:solicitudes.view|historico.view');
+        Route::post('solicitudes-referencia/{solicitud}/aceptar', [SolicitudReferenciaController::class, 'aceptar'])->name('solicitudes-referencia.aceptar')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/negar', [SolicitudReferenciaController::class, 'negar'])->name('solicitudes-referencia.negar')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/pendiente', [SolicitudReferenciaController::class, 'pendiente'])->name('solicitudes-referencia.pendiente')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/cambiar-estado', [SolicitudReferenciaController::class, 'cambiarEstado'])->name('solicitudes-referencia.cambiar-estado')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/notas', [SolicitudReferenciaController::class, 'agregarNota'])->name('solicitudes-referencia.notas')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/servicio', [SolicitudReferenciaController::class, 'actualizarServicio'])->name('solicitudes-referencia.servicio')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/eliminar', [SolicitudReferenciaController::class, 'eliminar'])->name('solicitudes-referencia.eliminar')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/completado', [SolicitudReferenciaController::class, 'completado'])->name('solicitudes-referencia.completado')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/evoluciones/{evolucion}/responder', [SolicitudReferenciaController::class, 'responderEvolucion'])->name('solicitudes-referencia.evoluciones.responder')->whereNumber(['solicitud', 'evolucion'])->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/evoluciones/vistas', [SolicitudReferenciaController::class, 'marcarEvolucionesVistas'])->name('solicitudes-referencia.evoluciones.vistas')->whereNumber('solicitud')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/solicitar-evolucion', [SolicitudReferenciaController::class, 'solicitarEvolucion'])->name('solicitudes-referencia.solicitar-evolucion')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/no-ingreso', [SolicitudReferenciaController::class, 'noIngreso'])->name('solicitudes-referencia.no-ingreso')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
+        Route::post('solicitudes-referencia/{solicitud}/consultar-ingreso', [SolicitudReferenciaController::class, 'consultarIngreso'])->name('solicitudes-referencia.consultar-ingreso')->middleware('permission:solicitudes.view|historico.view')->middleware('permission:referencia.manage');
         Route::get('solicitudes-referencia/{solicitud}/adjuntos/{adjunto}/descargar', [SolicitudReferenciaController::class, 'descargarAdjunto'])->name('solicitudes-referencia.adjuntos.descargar')->middleware('permission:solicitudes.view|historico.view|dashboard.view');
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

@@ -36,6 +36,8 @@ export const LUGARES_LLEGADA = [
   { label: 'Hospitalización 2do', value: 'HOSPITALIZACION 2DO' },
   { label: 'Hospitalización 8vo', value: 'HOSPITALIZACION 8VO' },
   { label: 'Hospitalización 7mo', value: 'HOSPITALIZACION 7MO' },
+  { label: 'Hospitalización zona ARI', value: 'HOSPITALIZACION ZONA ARI' },
+  { label: 'UCIN zona ARI', value: 'UCIN ZONA ARI' },
   { label: 'Angiografía/Hemodinamia', value: 'ANGIOGRAFIA/HEMODINAMIA' },
 ];
 

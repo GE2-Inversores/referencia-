@@ -25,7 +25,7 @@
             @keyup.enter="cargar(true)"
             @clear="cargar(true)"
           />
-          <button type="button" class="inbx-btn" :disabled="!gmail.configurado || sincronizando" title="Sincronizar con Gmail" @click="sincronizar">
+          <button v-if="puedeGestionar" type="button" class="inbx-btn" :disabled="!gmail.configurado || sincronizando" title="Sincronizar con Gmail" @click="sincronizar">
             <component :is="RefreshIcon" class="w-4 h-4" :class="{ 'animate-spin': sincronizando }" />
             {{ sincronizando ? 'Sincronizando…' : 'Sincronizar' }}
           </button>
@@ -142,7 +142,7 @@
                 Ver solicitud
               </RouterLink>
             </div>
-            <div v-else-if="esCorreoSolicitud && !seleccionado.gestion" class="inbx-sol">
+            <div v-else-if="puedeGestionar && esCorreoSolicitud && !seleccionado.gestion" class="inbx-sol">
               <div class="inbx-sol-info">
                 <span class="inbx-sol-ico"><component :is="ClipboardIcon" /></span>
                 <div class="inbx-sol-txt">
@@ -172,7 +172,7 @@
               <component :is="ReplyIcon" class="w-3.5 h-3.5" />
               Contestado por {{ seleccionado.contestado_por || 'el equipo' }} · {{ fechaLarga(seleccionado.contestado_at) }}
             </p>
-            <div class="inbx-mover">
+            <div v-if="puedeGestionar" class="inbx-mover">
               <button
                 v-if="!(esCorreoSolicitud && !seleccionado.gestion && !seleccionado.solicitud)"
                 type="button" class="inbx-ans" :disabled="respondiendo || !seleccionado.remitente_email"
@@ -239,7 +239,7 @@
                   <div v-if="!correo.enviado" class="inbx-adjuntos">
                     <a v-for="(a, i) in correo.adjuntos" :key="i" class="inbx-adjunto" :href="`/api/inbox/${correo.id}/adjunto/${i}`" target="_blank" rel="noopener">{{ a.nombre }}</a>
                   </div>
-                  <button v-if="!correo.enviado" type="button" class="inbx-ans" @click="contestarMensaje(correo.id)">Contestar este mensaje</button>
+                  <button v-if="puedeGestionar && !correo.enviado" type="button" class="inbx-ans" @click="contestarMensaje(correo.id)">Contestar este mensaje</button>
                 </div>
               </article>
             </div>
@@ -876,6 +876,7 @@ const esCorreoSolicitud = computed<boolean>(() => {
 });
 
 const authStore = useAuthStore();
+const puedeGestionar = computed(() => authStore.hasPermission('referencia.manage'));
 const panelNegar = ref(false);
 const fechaNegar = ref('');
 const horaNegar = ref('');
@@ -1166,8 +1167,8 @@ function extraerDatosDelCorreo(): void {
   const liso = norm(texto);
   const llenados: string[] = [];
   const poner = (campo: string, valor: string): void => {
-    if (valor && !(formSol.value as Record<string, string>)[campo]) {
-      (formSol.value as Record<string, string>)[campo] = valor;
+    if (valor && !(formSol.value as unknown as Record<string, string>)[campo]) {
+      (formSol.value as unknown as Record<string, string>)[campo] = valor;
       llenados.push(campo);
     }
   };
@@ -1639,7 +1640,7 @@ const ultimaSyncForzada = ref(0);
 
 async function refrescar(): Promise<void> {
   if (document.hidden) return;
-  if (Date.now() - ultimaSyncForzada.value > 60000) {
+  if (puedeGestionar.value && Date.now() - ultimaSyncForzada.value > 60000) {
     ultimaSyncForzada.value = Date.now();
     // Sin await: la lista se recarga en paralelo, no espera a Gmail.
     void http.post('/api/inbox/sincronizar').catch(() => { /* el próximo ciclo reintenta */ });

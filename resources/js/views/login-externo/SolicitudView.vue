@@ -100,10 +100,10 @@
             </el-form-item>
             <div class="rf-grid-trio">
               <el-form-item label="Nombres" prop="primer_nombre" required :class="['rf-field rf-stagger-6', { 'is-success': camposValidos.primer_nombre }]">
-                <el-input v-model="nombres" autocomplete="new-password" placeholder="Nombres del paciente" @input="capitalizarTexto(nombres)" />
+                <el-input v-model="nombres" autocomplete="new-password" placeholder="Nombres del paciente" @input="capitalizarNombres" />
               </el-form-item>
               <el-form-item label="Apellidos" prop="primer_apellido" required :class="['rf-field rf-stagger-7', { 'is-success': camposValidos.primer_apellido }]">
-                <el-input v-model="apellidos" autocomplete="new-password" placeholder="Apellidos del paciente" @input="capitalizarTexto(apellidos)" />
+                <el-input v-model="apellidos" autocomplete="new-password" placeholder="Apellidos del paciente" @input="capitalizarApellidos" />
               </el-form-item>
               <el-form-item label="Municipio" prop="municipio_capita" required :class="['rf-field rf-stagger-8', { 'is-success': camposValidos.municipio_capita }]">
                 <el-select-v2
@@ -925,6 +925,9 @@ function capitalizar(campo: 'primer_nombre' | 'segundo_nombre' | 'primer_apellid
     form.value[campo] = val.charAt(0).toUpperCase() + val.slice(1);
   }
 }
+
+const capitalizarNombres = () => capitalizarTexto(nombres);
+const capitalizarApellidos = () => capitalizarTexto(apellidos);
 
 function capitalizarTexto(refTexto: Ref<string>) {
   const val = refTexto.value;

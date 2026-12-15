@@ -68,16 +68,18 @@ class TiempoEsperaTest extends TestCase
 
     public function test_incluye_el_tiempo_de_llegada_y_su_inicio_para_la_cuenta_regresiva(): void
     {
+        $inicio = now()->subMinutes(10)->startOfSecond();
+
         $solicitud = $this->solicitud('en_espera');
         $solicitud->tiempo_llegada_horas = 6;
-        $solicitud->tiempo_llegada_inicia_en = now()->subMinutes(10)->startOfSecond();
+        $solicitud->tiempo_llegada_inicia_en = $inicio;
         $solicitud->save();
 
         $this->actingAs($this->staff())
             ->getJson('/api/solicitudes-referencia/en-espera-tiempo')
             ->assertOk()
             ->assertJsonPath('data.0.tiempo_llegada_horas', 6)
-            ->assertJsonPath('data.0.tiempo_llegada_inicia_en', now()->subMinutes(10)->startOfSecond()->toIso8601String());
+            ->assertJsonPath('data.0.tiempo_llegada_inicia_en', $inicio->toIso8601String());
     }
 
     public function test_sin_aceptados_responde_lista_vacia(): void

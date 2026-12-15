@@ -38,6 +38,7 @@ class PermissionSeeder extends Seeder
             ['solicitudes.analytics', 'Ver analíticas de solicitudes', 'Permite ver los paneles de métricas de la cola de solicitudes (salud de la cola, especialidades)'],
             ['dashboard.view', 'Ver panel principal', 'Permite acceder al dashboard con todas las métricas y gráficos'],
             ['inbox.view', 'Ver bandeja de correo', 'Permite acceder a la bandeja de entrada con los correos del buzón de Gmail'],
+            ['referencia.manage', 'Gestionar referencias (escritura)', 'Permite aceptar, negar, editar, eliminar, responder correos, gestionar clínicas y exportar. Sin este permiso el usuario solo puede consultar'],
         ])->each(fn (array $permission) => Permission::query()->updateOrCreate(
             [
                 'name' => $permission[0],

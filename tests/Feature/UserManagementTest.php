@@ -60,7 +60,7 @@ class UserManagementTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertEqualsCanonicalizing(
-            ['admin', 'medico', 'super-admin'],
+            ['admin', 'medico', 'solo-lectura', 'super-admin'],
             Role::query()->pluck('name')->all()
         );
     }

@@ -59,13 +59,13 @@
               <component :is="RefreshIcon" class="w-3.5 h-3.5" :class="{ 'animate-spin': cargando }" />
             </button>
           </el-tooltip>
-          <button class="clinic-head-btn" :disabled="clinicasFiltradas.length === 0" @click="exportarExcel">
+          <button v-if="puedeGestionar" class="clinic-head-btn" :disabled="clinicasFiltradas.length === 0" @click="exportarExcel">
             <component :is="DownloadIcon" class="w-3.5 h-3.5" /> Exportar
           </button>
-          <button class="clinic-head-btn" @click="abrirCargaMasiva">
+          <button v-if="puedeGestionar" class="clinic-head-btn" @click="abrirCargaMasiva">
             <component :is="UploadIcon" class="w-3.5 h-3.5" /> Carga masiva
           </button>
-          <button class="clinic-head-btn clinic-head-btn-primary" @click="abrirNuevaClinica">
+          <button v-if="puedeGestionar" class="clinic-head-btn clinic-head-btn-primary" @click="abrirNuevaClinica">
             <component :is="PlusIcon" class="w-3.5 h-3.5" /> Nueva clínica
           </button>
         </div>
@@ -188,7 +188,7 @@
                 <el-button circle size="small" title="Ver detalle" aria-label="Ver detalle de la clínica" @click="verDetalle(clinica)">
                   <component :is="EyeIcon" class="w-3.5 h-3.5" />
                 </el-button>
-                <el-dropdown trigger="click" placement="bottom-end" :popper-options="{ modifiers: [{ name: 'offset', options: { offset: [8, 8] } }] }" popper-class="clinic-acciones-menu" @command="(cmd: string) => manejarAccionFila(cmd, clinica)">
+                <el-dropdown v-if="puedeGestionar" trigger="click" placement="bottom-end" :popper-options="{ modifiers: [{ name: 'offset', options: { offset: [8, 8] } }] }" popper-class="clinic-acciones-menu" @command="(cmd: string) => manejarAccionFila(cmd, clinica)">
                   <el-button circle size="small" aria-label="Más acciones">
                     <component :is="MoreIcon" class="w-3.5 h-3.5" />
                   </el-button>
@@ -1727,6 +1727,7 @@ const rulesNueva: FormRules = {
 };
 // El filtro persiste por usuario — con llave compartida se le aplicaba a
 // otras cuentas en el mismo PC.
+const puedeGestionar = computed(() => useAuthStore().hasPermission('referencia.manage'));
 const filtroBuscar = useStorage(`clinica-buscar-u${useAuthStore().user?.id ?? 0}`, '');
 const filtroCiudad = ref('');
 const filtroBuscarDebounced = ref(filtroBuscar.value);

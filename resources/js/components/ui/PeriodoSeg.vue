@@ -59,7 +59,7 @@ const opcionesBase = [
 const opciones = computed(() => (props.sinTodo ? opcionesBase.slice(0, 4) : opcionesBase));
 
 const pickerTipo = computed(() =>
-  ({ dia: 'date', semana: 'week', mes: 'month', anio: 'year' } as Record<string, string>)[props.modelValue] ?? 'date');
+  ({ dia: 'date', semana: 'week', mes: 'month', anio: 'year' } as Record<string, 'date' | 'week' | 'month' | 'year'>)[props.modelValue] ?? 'date');
 const pickerFormato = computed(() =>
   ({ dia: 'DD/MM/YYYY', semana: '[Sem] ww', mes: 'MM/YYYY', anio: 'YYYY' } as Record<string, string>)[props.modelValue] ?? 'DD/MM/YYYY');
 const pickerPlaceholder = computed(() =>
