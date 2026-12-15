@@ -273,8 +273,12 @@
           <h2>Indicadores</h2>
           <small class="inf-seg-hint">Solo EMSSANAR PGP y NUEVA EPS PGP</small>
         </header>
+        <div class="inf-ind-meses">
+          <button type="button" class="inf-ind-chip" :class="{ 'inf-ind-chip-on': mesInd === null }" @click="elegirMesInd(null)">Período del informe</button>
+          <button v-for="m in mesesInd" :key="m.clave" type="button" class="inf-ind-chip" :class="{ 'inf-ind-chip-on': mesInd === m.clave }" @click="elegirMesInd(m.clave)">{{ m.etiqueta }}</button>
+        </div>
         <div class="inf-ind-grid">
-          <div v-for="(ind, i) in informe.indicadores_pgp" :key="ind.clave" class="inf-ind">
+          <div v-for="(ind, i) in datosInd.indicadores_pgp" :key="ind.clave" class="inf-ind">
             <div class="inf-ind-title">Indicador {{ i + 1 }} · {{ ind.titulo }}</div>
             <div class="inf-ind-row">
               <div class="inf-ind-box">
@@ -383,6 +387,41 @@ const rangoSeg = ref<[string, string] | null>(null);
 const cargandoSeg = ref(false);
 
 const datosSeg = computed<InformeCompleto>(() => informeSeg.value ?? informe.value!);
+
+// Filtro propio de «Indicadores»: chips de los últimos 12 meses (null = período del informe).
+const mesInd = ref<string | null>(null);
+const informeInd = ref<InformeCompleto | null>(null);
+const datosInd = computed<InformeCompleto>(() => informeInd.value ?? informe.value!);
+const mesesInd = (() => {
+  const base = new Date();
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+    const etiqueta = d.toLocaleDateString('es-CO', { month: 'short', year: '2-digit' }).replace('.', '');
+    return { clave: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, etiqueta: etiqueta.charAt(0).toUpperCase() + etiqueta.slice(1) };
+  });
+})();
+
+function rangoDeMes(clave: string): [string, string] {
+  const [anio, mes] = clave.split('-').map(Number);
+  const ultimo = new Date(anio, mes, 0).getDate();
+  return [`${clave}-01`, `${clave}-${String(ultimo).padStart(2, '0')}`];
+}
+
+async function elegirMesInd(clave: string | null): Promise<void> {
+  mesInd.value = clave;
+  if (!clave) {
+    informeInd.value = null;
+    return;
+  }
+  try {
+    const { data } = await http.get<{ data: InformeCompleto }>('/api/informes', { params: parametros(rangoDeMes(clave)) });
+    informeInd.value = data.data;
+  } catch {
+    notify.error('No se pudieron actualizar los indicadores.');
+    mesInd.value = null;
+    informeInd.value = null;
+  }
+}
 
 // Filtro propio de «Correos de la bandeja» (por defecto, hoy), independiente del informe y del seguimiento.
 const hoyIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
@@ -854,6 +893,12 @@ onMounted(() => { void cargarCorreos(); void cargar(); });
 
 /* ── Franja superior del color de cada panel ── */
 .inf-panel { --ac: #3b82f6; }
+.inf-ind-meses { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.inf-ind-chip { padding: 3px 10px; border: 1px solid #c7d7f2; border-radius: 999px; background: #fff; color: #1e40af; font-size: 11px; font-weight: 600; cursor: pointer; transition: all .15s; }
+.inf-ind-chip:hover { background: #eaf1ff; }
+.inf-ind-chip-on { background: #2563eb; border-color: #2563eb; color: #fff; }
+.dark .inf-ind-chip { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); color: #93c5fd; }
+.dark .inf-ind-chip-on { background: #2563eb; color: #fff; }
 .inf-ind-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .inf-ind { border: 1px solid #c7d7f2; border-radius: 12px; padding: 8px 10px; background: #f3f7ff; }
 .inf-ind-title { font-size: 11px; font-weight: 700; color: #1e40af; margin-bottom: 6px; }
