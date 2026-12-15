@@ -943,7 +943,9 @@ class InformeReferenciaService
 
     /**
      * Indicadores del contrato PGP: solo EMSSANAR PGP y NUEVA EPS PGP.
-     * «Atendidos» = los que tienen número de ingreso en Gomedisys.
+     * «Aceptados» = en espera + completadas + canceladas que ya habían sido
+     * aceptadas (tienen código de aceptación). «Atendidos» = los que tienen
+     * número de ingreso en Gomedisys.
      *
      * @return array<int, array{clave: string, titulo: string, numerador: array{etiqueta: string, valor: int}, denominador: array{etiqueta: string, valor: int}, pct: float}>
      */
@@ -952,7 +954,8 @@ class InformeReferenciaService
         $pgp = $solicitudes->filter(fn (SolicitudReferencia $s): bool => in_array(mb_strtoupper(trim((string) $s->eps)), self::EPS_PGP, true));
         $comentados = $pgp->count();
         $noAceptados = $pgp->where('estado', 'negado')->count();
-        $aceptados = $pgp->whereIn('estado', ['en_espera', 'completado'])->count();
+        $aceptados = $pgp->filter(fn (SolicitudReferencia $s): bool => in_array($s->estado, ['en_espera', 'completado'], true)
+            || ($s->estado === 'cancelado' && filled($s->codigo_aceptacion)))->count();
         $atendidos = $pgp->filter(fn (SolicitudReferencia $s): bool => filled($s->numero_ingreso))->count();
 
         $indicador = fn (string $clave, string $titulo, string $etNum, int $num, string $etDen, int $den): array => [

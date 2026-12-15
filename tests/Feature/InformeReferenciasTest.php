@@ -117,16 +117,18 @@ class InformeReferenciasTest extends TestCase
         $this->solicitud('negado', atributos: ['eps' => 'EMSSANAR PGP', 'grupo_negacion' => 'poblacion_objeto', 'motivo_negacion' => 'X']);
         $this->solicitud('negado', atributos: ['eps' => 'NUEVA EPS EVENTO', 'grupo_negacion' => 'poblacion_objeto', 'motivo_negacion' => 'X']);
         $this->solicitud('completado', atributos: ['eps' => 'SANITAS EPS', 'numero_ingreso' => '999']);
+        $this->solicitud('cancelado', atributos: ['eps' => 'EMSSANAR PGP', 'codigo_aceptacion' => 'REF1']);
+        $this->solicitud('cancelado', atributos: ['eps' => 'EMSSANAR PGP']);
 
         $this->actingAs($staff)->getJson('/api/informes?desde=2026-11-01&hasta=2026-11-30')
             ->assertOk()
             ->assertJsonPath('data.indicadores_pgp.0.numerador.valor', 1)
-            ->assertJsonPath('data.indicadores_pgp.0.denominador.valor', 3)
-            ->assertJsonPath('data.indicadores_pgp.1.numerador.valor', 2)
-            ->assertJsonPath('data.indicadores_pgp.1.denominador.valor', 3)
+            ->assertJsonPath('data.indicadores_pgp.0.denominador.valor', 5)
+            ->assertJsonPath('data.indicadores_pgp.1.numerador.valor', 3)
+            ->assertJsonPath('data.indicadores_pgp.1.denominador.valor', 5)
             ->assertJsonPath('data.indicadores_pgp.2.numerador.valor', 1)
-            ->assertJsonPath('data.indicadores_pgp.2.denominador.valor', 2)
-            ->assertJsonPath('data.indicadores_pgp.2.pct', 50);
+            ->assertJsonPath('data.indicadores_pgp.2.denominador.valor', 3)
+            ->assertJsonPath('data.indicadores_pgp.2.pct', 33.3);
     }
 
     public function test_mailbox_movement_has_its_own_endpoint_and_defaults_to_today(): void
