@@ -1403,7 +1403,6 @@ const MOTIVOS_NEGACION_POBLACION = [
   'No transladable',
   'Sin respuesta por parte de intensivista',
   'Paciente no comentado por la EPS',
-  'Soportes incompletos',
 ];
 
 const formCambiar = ref({ fecha_respuesta: '', hora_respuesta: '', nombre_quien_responde: '', estado: '', motivo: '', sede: '', codigo_aceptacion: '', hora_llegada: '', lugar_llegada: '', numero_ingreso: '', eps: '', grupo_negacion: '', motivo_negacion: '' });

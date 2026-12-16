@@ -91,6 +91,19 @@ class InformeReferenciasTest extends TestCase
         $this->assertSame(2, collect($respuesta->json('data.grupos_negacion'))->firstWhere('grupo', 'poblacion_objeto')['total']);
     }
 
+    public function test_un_motivo_retirado_del_catalogo_sigue_contando_en_las_negaciones_antiguas(): void
+    {
+        $staff = $this->staff();
+        $this->solicitud('negado', atributos: ['grupo_negacion' => 'poblacion_objeto', 'motivo_negacion' => 'Soportes incompletos']);
+
+        $motivos = collect(
+            $this->actingAs($staff)->getJson('/api/informes?desde=2026-11-01&hasta=2026-11-30')
+                ->assertOk()->json('data.motivos_poblacion')
+        )->pluck('total', 'motivo');
+
+        $this->assertSame(1, $motivos['Soportes incompletos']);
+    }
+
     public function test_los_lugares_de_la_zona_ari_se_agrupan_en_su_servicio(): void
     {
         $staff = $this->staff();

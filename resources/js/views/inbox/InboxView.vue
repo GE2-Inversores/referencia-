@@ -348,6 +348,31 @@
             </div>
 
             <div>
+              <label class="inbx-negar-label"><component :is="ClipIcon" class="w-3.5 h-3.5" /> Adjuntar soporte</label>
+              <input
+                ref="soportesNegarInput"
+                type="file"
+                class="hidden"
+                multiple
+                accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.bmp,.tiff,.svg,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar"
+                @change="agregarSoportesNegar"
+              />
+              <button type="button" class="inbx-attach-btn" @click="soportesNegarInput?.click()">
+                <component :is="ClipIcon" class="w-3.5 h-3.5" /> Adjuntar archivos
+              </button>
+              <span class="inbx-attach-hint">Hasta 5 archivos de 10 MB · salen con el correo de negación</span>
+              <div v-if="soportesNegar.length" class="inbx-attach-list">
+                <span v-for="(archivo, i) in soportesNegar" :key="`${archivo.name}-${i}`" class="inbx-attach-chip">
+                  <component :is="ClipIcon" class="w-3 h-3" />
+                  <span class="inbx-attach-name" :title="archivo.name">{{ archivo.name }}</span>
+                  <button type="button" class="inbx-attach-del" aria-label="Quitar archivo" @click="soportesNegar.splice(i, 1)">
+                    <component :is="XIcon" class="w-3 h-3" />
+                  </button>
+                </span>
+              </div>
+            </div>
+
+            <div>
               <label class="inbx-negar-label"><component :is="FolderIcon" class="w-3.5 h-3.5" /> Guardar el correo en la carpeta</label>
               <el-select v-model="carpetaNegar" filterable allow-create default-first-option placeholder="Elige o escribe una carpeta" class="w-full" popper-class="negar-motivo-popper">
                 <el-option v-for="n in nombresCarpetas" :key="n" :label="n" :value="n" />
@@ -894,7 +919,6 @@ const MOTIVOS_NEGACION_POBLACION = [
   'No transladable',
   'Sin respuesta por parte de intensivista',
   'Paciente no comentado por la EPS',
-  'Soportes incompletos',
 ];
 
 const panelAceptar = ref(false);
@@ -910,6 +934,25 @@ const carpetas = ref<{ nombre: string; total: number }[]>([{ nombre: 'Gestionado
 const filtroCarpeta = ref('');
 const carpetaAceptar = ref('Gestionados');
 const carpetaNegar = ref('Negados');
+const soportesNegar = ref<File[]>([]);
+const soportesNegarInput = ref<HTMLInputElement | null>(null);
+
+function agregarSoportesNegar(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const archivos = [...(input.files ?? [])];
+  input.value = '';
+  for (const archivo of archivos) {
+    if (soportesNegar.value.length >= 5) {
+      notify.warning('Máximo 5 archivos');
+      break;
+    }
+    if (archivo.size > 10 * 1024 * 1024) {
+      notify.warning(`"${archivo.name}" supera los 10 MB`);
+      continue;
+    }
+    soportesNegar.value.push(archivo);
+  }
+}
 const carpetaReenviar = ref('Gestionados');
 
 const panelReenviar = ref(false);
@@ -1034,6 +1077,7 @@ const nombresCarpetas = computed(() => carpetas.value.map((c) => c.nombre));
 
 function abrirNegar(): void {
   carpetaNegar.value = 'Negados';
+  soportesNegar.value = [];
   const recibido = seleccionado.value?.recibido_en ?? '';
   fechaNegar.value = recibido.slice(0, 10);
   horaNegar.value = recibido.slice(11, 16);
@@ -1409,13 +1453,16 @@ async function confirmarNegacion(): Promise<void> {
   }
   try {
     negando.value = true;
-    const { data } = await http.post(`/api/inbox/${seleccionado.value!.id}/negar`, {
-      eps: f.eps,
-      grupo_negacion: f.grupo_negacion,
-      motivo_negacion: f.motivo_negacion.trim(),
-      observaciones: f.observaciones?.trim() || undefined,
-      correos_extra: f.correos_extra,
-      carpeta: carpetaNegar.value,
+    const body = new FormData();
+    body.append('eps', f.eps);
+    body.append('grupo_negacion', f.grupo_negacion);
+    body.append('motivo_negacion', f.motivo_negacion.trim());
+    if (f.observaciones?.trim()) body.append('observaciones', f.observaciones.trim());
+    f.correos_extra.forEach((correo) => body.append('correos_extra[]', correo));
+    if (carpetaNegar.value) body.append('carpeta', carpetaNegar.value);
+    soportesNegar.value.forEach((soporte) => body.append('soportes[]', soporte));
+    const { data } = await http.post(`/api/inbox/${seleccionado.value!.id}/negar`, body, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
     notify.success(data.message || 'El correo quedó marcado como negado.');
     if (seleccionado.value && data.data) {
@@ -2019,6 +2066,30 @@ onUnmounted(() => window.clearInterval(temporizador));
 .dark .inbx-adjuntos-aviso { color: #7dd3fc; background: rgba(14,116,144,.15); border-color: rgba(56,189,248,.3); }
 .inbx-negar-cancel { padding: 7px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: #475569; font-size: 11.5px; font-weight: 700; cursor: pointer; }
 .dark .inbx-negar-cancel { border-color: rgba(255,255,255,.12); background: transparent; color: #cbd5e1; }
+.inbx-attach-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border: 1.5px dashed #a9ccff; border-radius: 9px;
+  background: #f2f8ff; color: #0754b5; font-size: 11px; font-weight: 800;
+  cursor: pointer; transition: all .15s ease;
+}
+.inbx-attach-btn:hover { background: #e4f0ff; border-color: #5b9dff; }
+.inbx-attach-hint { display: block; margin-top: 4px; color: #90a6c4; font-size: 9.5px; }
+.inbx-attach-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.inbx-attach-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 4px 8px; border: 1px solid #d4e2f5; border-radius: 8px;
+  background: #fff; color: #2d4a73; font-size: 10.5px; font-weight: 600;
+}
+.inbx-attach-name { overflow: hidden; max-width: 180px; text-overflow: ellipsis; white-space: nowrap; }
+.inbx-attach-del {
+  display: grid; place-items: center; width: 16px; height: 16px; flex-shrink: 0;
+  border: 0; border-radius: 50%; background: #fee2e2; color: #dc2626; cursor: pointer;
+}
+.inbx-attach-del:hover { background: #fecaca; }
+.dark .inbx-attach-btn { border-color: #31527c; background: #172b47; color: #93c5fd; }
+.dark .inbx-attach-btn:hover { border-color: #4d8ef7; background: #1e3a5f; }
+.dark .inbx-attach-hint { color: #6d84a8; }
+.dark .inbx-attach-chip { border-color: #314666; background: #1c2d46; color: #bcd5f7; }
 .inbx-negar-cancel:hover { background: #f8fafc; }
 .inbx-negar-confirm { display: inline-flex; align-items: center; gap: 5px; padding: 7px 16px; border: none; border-radius: 10px; background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(220,38,38,.3); }
 .inbx-negar-confirm:hover { filter: brightness(1.06); }

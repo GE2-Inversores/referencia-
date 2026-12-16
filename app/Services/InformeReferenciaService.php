@@ -52,7 +52,6 @@ class InformeReferenciaService
         'Direccionamiento administrativo', 'No disponibilidad de cama en piso',
         'No disponibilidad de insumo/equipo', 'Exclusión del PGP', 'No transladable',
         'Sin respuesta por parte de intensivista', 'Paciente no comentado por la EPS',
-        'Soportes incompletos',
     ];
 
     /**

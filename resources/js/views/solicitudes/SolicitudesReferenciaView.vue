@@ -1810,7 +1810,6 @@ const MOTIVOS_NEGACION_POBLACION = [
   'No transladable',
   'Sin respuesta por parte de intensivista',
   'Paciente no comentado por la EPS',
-  'Soportes incompletos',
 ];
 
 function seleccionarGrupoNegacion(grupo: 'no_red' | 'poblacion_objeto') {

@@ -531,6 +531,8 @@ class InboxController extends Controller
             'correos_extra' => ['nullable', 'array', 'max:10'],
             'correos_extra.*' => ['email', 'max:150'],
             'carpeta' => ['nullable', 'string', 'max:60'],
+            'soportes' => ['nullable', 'array', 'max:5'],
+            'soportes.*' => ['file', 'mimes:pdf,jpg,jpeg,png,gif,webp,bmp,tiff,svg,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,rar', 'max:10240'],
         ]);
 
         $destinatarios = array_values(array_unique(array_filter([
@@ -541,6 +543,8 @@ class InboxController extends Controller
         if ($destinatarios === []) {
             return response()->json(['message' => 'No hay un correo de destino para notificar la negación.'], 422);
         }
+
+        $soportes = $validated['soportes'] ?? [];
 
         $grupo = $validated['grupo_negacion'] === 'no_red' ? 'Paciente no RED' : 'Población objeto';
         $quienResponde = $this->nombreUsuario($request);
@@ -559,13 +563,19 @@ class InboxController extends Controller
                     'observaciones' => $validated['observaciones'] ?? null,
                     'quienResponde' => $quienResponde,
                 ],
-                function ($message) use ($mensaje, $destinatarios) {
+                function ($message) use ($mensaje, $destinatarios, $soportes) {
                     $to = $message->to($destinatarios);
                     if ($replyTo = config('mail.saliente_reply_to')) {
                         $to->replyTo($replyTo, config('mail.saliente_reply_to_nombre'));
                     }
                     $to->subject('Re: '.($mensaje->asunto ?: 'Solicitud de referencia'));
                     $mensaje->responderEnHilo($message);
+                    foreach ($soportes as $soporte) {
+                        $message->attach($soporte->getRealPath(), [
+                            'as' => $soporte->getClientOriginalName(),
+                            'mime' => $soporte->getMimeType() ?: 'application/octet-stream',
+                        ]);
+                    }
                 }
             );
         } catch (Throwable $e) {
@@ -578,7 +588,7 @@ class InboxController extends Controller
             'gestion' => 'negada',
             'gestion_por' => $quienResponde,
             'gestion_at' => now(),
-            'gestion_detalle' => $detalle.' · Notificado a: '.implode(', ', $destinatarios),
+            'gestion_detalle' => $detalle.' · Notificado a: '.implode(', ', $destinatarios).($soportes === [] ? '' : ' · Adjuntos: '.implode(', ', array_map(fn ($s): string => $s->getClientOriginalName(), $soportes))),
             'carpeta' => $this->nombreCarpeta($request, 'Negados'),
         ]);
 

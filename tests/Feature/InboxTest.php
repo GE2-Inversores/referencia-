@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\GmailService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Cache;
 use Mockery\MockInterface;
@@ -938,6 +939,46 @@ class InboxTest extends TestCase
         $this->assertNotNull($correo->gestion_at);
         $this->assertStringContainsString('No cupo en UCI', (string) $correo->gestion_detalle);
         $this->assertStringContainsString('ASMET SALUD EVENTO', (string) $correo->gestion_detalle);
+    }
+
+    public function test_negar_con_soportes_los_anexa_al_correo_de_negacion(): void
+    {
+        $correo = $this->correo();
+
+        $this->actingAs($this->staff())
+            ->post("/api/inbox/{$correo->id}/negar", [
+                'eps' => 'ASMET SALUD EVENTO',
+                'grupo_negacion' => 'poblacion_objeto',
+                'motivo_negacion' => 'No cupo en UCI',
+                'soportes' => [
+                    UploadedFile::fake()->create('evidencia.pdf', 100, 'application/pdf'),
+                    UploadedFile::fake()->image('captura.png'),
+                ],
+            ], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $enviado = app('mail.manager')->mailer()->getSymfonyTransport()->messages()->last()->getOriginalMessage();
+        $nombres = collect($enviado->getAttachments())->map(fn ($adjunto) => $adjunto->getPreparedHeaders()->getHeaderParameter('Content-Disposition', 'filename'))->all();
+
+        $this->assertContains('evidencia.pdf', $nombres);
+        $this->assertContains('captura.png', $nombres);
+        $this->assertStringContainsString('evidencia.pdf', (string) $correo->fresh()->gestion_detalle);
+    }
+
+    public function test_negar_rechaza_soportes_de_tipo_no_permitido(): void
+    {
+        $correo = $this->correo();
+
+        $this->actingAs($this->staff())
+            ->post("/api/inbox/{$correo->id}/negar", [
+                'eps' => 'ASMET SALUD EVENTO',
+                'grupo_negacion' => 'poblacion_objeto',
+                'motivo_negacion' => 'No cupo en UCI',
+                'soportes' => [UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload')],
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+
+        $this->assertNull($correo->fresh()->gestion);
     }
 
     public function test_negar_en_bandeja_exige_la_eps_con_su_tipo_de_contrato(): void
