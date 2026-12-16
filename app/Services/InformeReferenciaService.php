@@ -137,6 +137,10 @@ class InformeReferenciaService
         SolicitudReferencia::query()
             ->with(['eventos:id,solicitud_referencia_id,tipo,created_at'])
             ->where('estado', 'negado')
+            // Las remisiones contestadas por correo con EPS se guardan con
+            // datos de relleno (documento «S/D-…»): cuentan en los informes
+            // pero no son pacientes, así que no van en esta hoja.
+            ->where('numero_documento', 'not like', 'S/D-%')
             ->orderBy('fecha')
             ->orderBy('hora')
             ->chunk(500, function ($lote) use (&$filas): void {

@@ -7,6 +7,7 @@ use App\Models\InboxMensaje;
 use App\Models\SolicitudReferencia;
 use App\Models\SolicitudReferenciaEvento;
 use App\Models\User;
+use App\Services\InformeReferenciaService;
 use App\Support\XlsxWriter;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -102,6 +103,17 @@ class InformeReferenciasTest extends TestCase
         )->pluck('total', 'motivo');
 
         $this->assertSame(1, $motivos['Soportes incompletos']);
+    }
+
+    public function test_la_base_de_negados_omite_las_contestadas_por_correo_sin_datos(): void
+    {
+        $this->solicitud('negado', atributos: ['numero_documento' => '1234567', 'grupo_negacion' => 'poblacion_objeto', 'motivo_negacion' => 'X']);
+        $this->solicitud('negado', atributos: ['numero_documento' => 'S/D-55', 'primer_nombre' => 'SIN', 'primer_apellido' => 'DATOS', 'grupo_negacion' => 'poblacion_objeto']);
+
+        $filas = app(InformeReferenciaService::class)->filasBaseReferencia();
+
+        $this->assertCount(2, $filas);
+        $this->assertSame('1234567', $filas[1][6]);
     }
 
     public function test_los_lugares_de_la_zona_ari_se_agrupan_en_su_servicio(): void
